@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Smart Finance Tracker</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body{
+    margin:0;
+    font-family:Segoe UI, Arial;
+    background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+    color:white;
+}
+
+.app{
+    max-width:900px;
+    margin:auto;
+    padding:20px;
+}
+
+h1{text-align:center;}
+
+.cards{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:15px;
+}
+
+.card{
+    background:#1f3b4d;
+    padding:15px;
+    border-radius:12px;
+    text-align:center;
+    box-shadow:0 10px 20px rgba(0,0,0,0.3);
+}
+
+.card span{
+    font-size:26px;
+    font-weight:bold;
+}
+
+.form{
+    margin-top:25px;
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr auto;
+    gap:10px;
+}
+
+input,select,button{
+    padding:10px;
+    border:none;
+    border-radius:8px;
+}
+
+button{
+    background:#00c6ff;
+    cursor:pointer;
+}
+
+.list{
+    margin-top:20px;
+}
+
+.item{
+    background:#243f52;
+    padding:10px;
+    border-radius:8px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-bottom:8px;
+}
+
+.delete{
+    background:red;
+    color:white;
+    border:none;
+    border-radius:6px;
+    padding:5px 8px;
+    cursor:pointer;
+}
+
+canvas{
+    margin-top:30px;
+    background:white;
+    border-radius:12px;
+    padding:10px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+<h1>💰 Smart Income & Expense Tracker</h1>
+
+<div class="cards">
+<div class="card">Income<br><span id="income">0</span></div>
+<div class="card">Expense<br><span id="expense">0</span></div>
+<div class="card">Savings<br><span id="balance">0</span></div>
+</div>
+
+<div class="form">
+<select id="type">
+<option value="income">Income</option>
+<option value="expense">Expense</option>
+</select>
+
+<input type="text" id="source" placeholder="Salary / Rent / Food">
+<input type="number" id="amount" placeholder="Amount">
+<button onclick="addEntry()">Add</button>
+</div>
+
+<div class="list" id="list"></div>
+
+<canvas id="chart" height="200"></canvas>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+let entries = JSON.parse(localStorage.getItem("entries")) || [];
+const list = document.getElementById("list");
+
+function addEntry(){
+    let type = document.getElementById("type").value;
+    let source = document.getElementById("source").value;
+    let amount = Number(document.getElementById("amount").value);
+    if(!source || !amount) return;
+
+    entries.push({type,source,amount});
+    save();
+}
+
+function deleteEntry(i){
+    entries.splice(i,1);
+    save();
+}
+
+function save(){
+    localStorage.setItem("entries",JSON.stringify(entries));
+    document.getElementById("source").value="";
+    document.getElementById("amount").value="";
+    render();
+}
+
+function render(){
+    list.innerHTML="";
+    let income=0, expense=0;
+
+    entries.forEach((e,i)=>{
+        if(e.type==="income") income+=e.amount;
+        else expense+=e.amount;
+
+        let div=document.createElement("div");
+        div.className="item";
+        div.innerHTML=`
+          <span>${e.source} — ₹${e.amount}</span>
+          <button class="delete" onclick="deleteEntry(${i})">X</button>
+        `;
+        list.appendChild(div);
+    });
+
+    document.getElementById("income").textContent=income;
+    document.getElementById("expense").textContent=expense;
+    document.getElementById("balance").textContent=income-expense;
+
+    drawChart(income,expense);
+}
+
+let chart;
+function drawChart(income,expense){
+    if(chart) chart.destroy();
+    chart=new Chart(document.getElementById("chart"),{
+        type:'pie',
+        data:{
+            labels:['Income','Expense'],
+            datasets:[{
+                data:[income,expense],
+                backgroundColor:['#4caf50','#f44336']
+            }]
+        }
+    });
+}
+
+render();
+</script>
+
+</body>
+</html>
